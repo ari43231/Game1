@@ -3,7 +3,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lucky Jackpot</title>
-
 <style>
 * { box-sizing: border-box; }
 
@@ -12,7 +11,7 @@ body {
   color: white;
   font-family: Arial,sans-serif;
   text-align: center;
-  padding: 20px;
+  padding: 15px;
 }
 
 .container {
@@ -28,12 +27,13 @@ body {
 h1 { color: gold; }
 
 input {
-  padding: 12px;
+  padding: 13px;
   border-radius: 10px;
   border: none;
   margin: 10px;
-  font-size: 17px;
-  width: 90%;
+  width: 85%;
+  font-size: 18px;
+  text-align: center;
 }
 
 button {
@@ -54,13 +54,13 @@ button:disabled {
 
 .balance {
   color: #39ff9c;
-  font-size: 25px;
+  font-size: 24px;
   margin: 15px;
 }
 
 .jackpot {
   color: gold;
-  font-size: 25px;
+  font-size: 24px;
   margin: 20px;
 }
 
@@ -68,7 +68,7 @@ button:disabled {
   display: flex;
   justify-content: center;
   gap: 10px;
-  margin: 30px 0;
+  margin: 25px 0;
 }
 
 .reel {
@@ -78,9 +78,9 @@ button:disabled {
   height: 95px;
   border-radius: 15px;
   display: flex;
-  justify-content: center;
   align-items: center;
-  font-size: 45px;
+  justify-content: center;
+  font-size: 43px;
 }
 
 #message {
@@ -91,8 +91,18 @@ button:disabled {
 
 .hidden { display:none; }
 
-small { color: #cbbbdc; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 20px;
+}
 
+td, th {
+  padding: 8px;
+  border-bottom: 1px solid #554366;
+}
+
+small { color: #cbbbdc; }
 </style>
 </head>
 
@@ -128,16 +138,42 @@ small { color: #cbbbdc; }
     <div class="reel" id="r3">🍇</div>
   </div>
 
+  <h3>Deine Punktezahl</h3>
+
+  <input
+    type="number"
+    id="stake"
+    min="1"
+    max="1000"
+    step="1"
+    value="10"
+  >
+
+  <br>
+
   <button id="spin" onclick="spin()">
     🎰 DREHEN
   </button>
 
   <div id="message">Viel Glück!</div>
 
+  <h3>🏆 Gewinnübersicht</h3>
+
+  <table>
+    <tr><th>Ergebnis</th><th>Bonus</th></tr>
+    <tr><td>🍒🍒🍒</td><td>2x</td></tr>
+    <tr><td>🍋🍋🍋</td><td>3x</td></tr>
+    <tr><td>🍇🍇🍇</td><td>4x</td></tr>
+    <tr><td>🍉🍉🍉</td><td>5x</td></tr>
+    <tr><td>⭐⭐⭐</td><td>7x</td></tr>
+    <tr><td>💎💎💎</td><td>10x</td></tr>
+    <tr><td>7️⃣7️⃣7️⃣</td><td>Jackpot</td></tr>
+  </table>
+
+  <br>
   <small>
-    20 % Bonuschance bei drei gleichen Symbolen<br>
-    10 Sekunden Drehpause zwischen den Drehungen<br>
-    Nur virtuelle Spielpunkte
+    7 % Jackpot-Chance pro Dreh.<br>
+    Nur virtuelle Spielpunkte.
   </small>
 
 </div>
@@ -152,6 +188,15 @@ let spinning = false;
 const symbols = [
   "🍒","🍋","🍇","🍉","⭐","💎","7️⃣"
 ];
+
+const multipliers = {
+  "🍒": 2,
+  "🍋": 3,
+  "🍇": 4,
+  "🍉": 5,
+  "⭐": 7,
+  "💎": 10
+};
 
 function login() {
   name = document.getElementById("username")
@@ -186,30 +231,44 @@ async function spin() {
 
   if (spinning) return;
 
+  const stake = Number(
+    document.getElementById("stake").value
+  );
+
+  if (!Number.isSafeInteger(stake) ||
+      stake < 1 ||
+      stake > balance) {
+    alert("Bitte gib eine gültige Punktezahl ein!");
+    return;
+  }
+
   spinning = true;
 
   const button = document.getElementById("spin");
   button.disabled = true;
   button.textContent = "⏳ DREHT...";
 
-  document.getElementById("message").textContent =
-    "Die Walzen drehen sich...";
+  document.getElementById("stake").disabled = true;
 
-  // Animation: alle Walzen laufen zunächst
   const reels = [
     document.getElementById("r1"),
     document.getElementById("r2"),
     document.getElementById("r3")
   ];
 
+  balance -= stake;
+  updateBalance();
+
+  document.getElementById("message").textContent =
+    "Die Walzen drehen sich...";
+
   const animation = setInterval(() => {
     reels.forEach(reel => {
       reel.textContent = randomSymbol();
     });
-  },100);
+  },80);
 
-  // Walzen nacheinander stoppen
-  await wait(1800);
+  await wait(1200);
   clearInterval(animation);
 
   const result = [
@@ -220,50 +279,62 @@ async function spin() {
 
   for (let i=0; i<3; i++) {
     reels[i].textContent = result[i];
-    await wait(500);
+    await wait(250);
   }
 
-  finishSpin(result);
+  finishSpin(result, stake);
 
-  // Weitere Drehung erst nach 10 Sekunden
-  await wait(10000);
+  await wait(2000);
 
   spinning = false;
   button.disabled = false;
   button.textContent = "🎰 ERNEUT DREHEN";
-
-  document.getElementById("message").textContent +=
-    " Du kannst wieder drehen!";
+  document.getElementById("stake").disabled = false;
 }
 
-function finishSpin(result) {
-
-  const allEqual =
-    result[0] === result[1] &&
-    result[1] === result[2];
+function finishSpin(result, stake) {
 
   let win = 0;
   let message = "";
 
-  if (allEqual && Math.random() < 0.20) {
+  // Jackpot: 7 %
+  if (Math.random() < 0.07) {
 
-    win = 1000;
-    message = "⭐ BONUS! Drei gleiche Symbole! +1000 Punkte!";
-
-  } else if (result[0] === "7️⃣" &&
-             result[1] === "7️⃣" &&
-             result[2] === "7️⃣") {
-
-    win = 10000;
-    message = "🏆 JACKPOT! +10.000 Punkte!";
-
-  } else if (allEqual) {
-
-    message = "Drei gleiche Symbole, diesmal kein Bonus!";
+    win = Math.min(10000, stake * 10);
+    message = "🏆 JACKPOT! +" +
+      win.toLocaleString("de-DE") + " Punkte!";
 
   } else {
 
-    message = "Leider kein Gewinn. Viel Glück beim nächsten Mal!";
+    const equal =
+      result[0] === result[1] &&
+      result[1] === result[2];
+
+    if (equal && Math.random() < 0.20) {
+
+      if (result[0] === "7️⃣") {
+        win = 10000;
+      } else {
+        win = stake * 2;
+      }
+
+      message = "⭐ DREI GLEICHE! +" +
+        win.toLocaleString("de-DE") + " Punkte!";
+
+    } else if (equal &&
+               multipliers[result[0]]) {
+
+      const multiplier = multipliers[result[0]];
+      win = stake * multiplier;
+
+      message = "🎉 GEWINN! " + multiplier +
+        "x = +" + win.toLocaleString("de-DE") +
+        " Punkte!";
+
+    } else {
+
+      message = "Diesmal leider kein Gewinn!";
+    }
   }
 
   balance += win;
